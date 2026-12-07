@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cek Status Susulan</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    min-height: 100vh; padding: 20px;
+    display: flex; justify-content: center; align-items: center;
+  }
+  .card {
+    background: #fff; border-radius: 20px; padding: 32px;
+    width: 100%; max-width: 440px;
+    box-shadow: 0 25px 60px rgba(0,0,0,.3);
+  }
+  .logo { text-align: center; font-size: 48px; margin-bottom: 8px; }
+  h1 { font-size: 22px; color: #2c2c54; text-align: center; margin-bottom: 6px; }
+  p.sub { text-align: center; color: #888; font-size: 14px; margin-bottom: 24px; line-height: 1.5; }
+  label { display: block; font-size: 14px; color: #555; margin-bottom: 8px; font-weight: 600; }
+  input {
+    width: 100%; padding: 14px 16px; border: 2px solid #e0e0e0;
+    border-radius: 12px; font-size: 16px; outline: none; transition: .2s;
+  }
+  input:focus { border-color: #667eea; box-shadow: 0 0 0 4px rgba(102,126,234,.1); }
+  button {
+    width: 100%; margin-top: 16px; padding: 14px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff; border: none; border-radius: 12px;
+    font-size: 16px; font-weight: 600; cursor: pointer; transition: .2s;
+  }
+  button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(102,126,234,.4); }
+  button:disabled { opacity: .6; cursor: not-allowed; }
+  .result { margin-top: 20px; padding: 20px; border-radius: 14px; text-align: center; display: none; animation: fadeIn .3s; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .result.show { display: block; }
+  .result.ya { background: linear-gradient(135deg, #d4f4dd, #a8e6c0); color: #1a7f37; border: 2px solid #7dd3a0; }
+  .result.tidak { background: linear-gradient(135deg, #fadbd8, #f5b7b1); color: #b42318; border: 2px solid #eb8a80; }
+  .result.error { background: #fff8e1; color: #8a6d00; border: 2px solid #ffd54f; }
+  .result .icon { font-size: 48px; margin-bottom: 8px; }
+  .result h2 { font-size: 20px; margin-bottom: 8px; }
+  .result p { font-size: 15px; line-height: 1.5; font-weight: 600; }
+  .result .ket {
+    margin-top: 12px; padding-top: 12px; border-top: 1px dashed rgba(0,0,0,0.1);
+    font-size: 14px; font-weight: normal; text-align: left;
+  }
+  .spinner {
+    display: inline-block; width: 16px; height: 16px;
+    border: 2px solid #fff; border-top-color: transparent;
+    border-radius: 50%; animation: spin .6s linear infinite;
+    vertical-align: middle; margin-right: 6px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hint { text-align: center; font-size: 12px; color: #aaa; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">📋</div>
+  <h1>Cek Status Susulan</h1>
+  <p class="sub">Masukkan <b>NISN</b> kamu untuk melihat status perbaikan.</p>
+
+  <label for="q">NISN</label>
+  <input type="text" id="q" placeholder="Ketik NISN kamu di sini..." autocomplete="off">
+  <button id="btn" onclick="cek()">Cek Status</button>
+
+  <div id="result" class="result"></div>
+  <div class="hint">Data diperbarui oleh guru secara berkala.</div>
+</div>
+
+<script>
+  // ============================================
+  //  ⚠️ GANTI URL DI BAWAH INI DENGAN LINK WEB APP (/exec) MILIKMU
+  // ============================================
+  const API_URL = "https://script.google.com/macros/s/AKfycbydgPmPC26iFDPkgkJWzYFYDlcM8gKfIyJlLoNeZd-bUBmky4Gp3tMVM9GTdiXIstZt5Q/exec";
+
+  async function cek() {
+    const q = document.getElementById("q").value.trim();
+    const result = document.getElementById("result");
+    const btn = document.getElementById("btn");
+
+    result.className = "result";
+    result.innerHTML = "";
+
+    if (!q) {
+      result.classList.add("show", "error");
+      result.innerHTML = `<div class="icon">⚠️</div><h2>Kosong</h2><p>Silakan masukkan NISN kamu terlebih dahulu.</p>`;
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Mencari...';
+
+    try {
+      const url = `${API_URL}?action=cek&q=${encodeURIComponent(q)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+
+      if (!data.found) {
+        result.classList.add("show", "error");
+        result.innerHTML = `
+          <div class="icon">🔍</div>
+          <h2>Tidak Ditemukan</h2>
+          <p>NISN yang kamu masukkan tidak ada dalam data.</p>
+          <small style="display:block; margin-top:8px; font-weight:normal; opacity:.8;">Periksa kembali angka NISN kamu.</small>`;
+      } else if (data.status === "YA") {
+        let teksKeterangan = data.keterangan ? `<div class="ket">📌 <b>Keterangan:</b><br>${data.keterangan}</div>` : "";
+        
+        result.classList.add("show", "ya");
+        result.innerHTML = `
+          <div class="icon">✅</div>
+          <h2>Mengikuti Perbaikan</h2>
+          <p>Kamu <b>TERCATAT MENGIKUTI</b> perbaikan.</p>
+          <p style="margin-top:8px; font-size:14px; font-weight:normal;">Kerjakan soal dalam Kimia. Hanya ada 1 kali kesempatan, maka gunakan waktu sebaik mungkin. Batas waktu yang diberikan adalah 70 menit.</p>
+          ${teksKeterangan}`;
+      } else {
+        result.classList.add("show", "tidak");
+        result.innerHTML = `
+          <div class="icon">❌</div>
+          <h2>Tidak Mengikuti</h2>
+          <p>Kamu <b>TIDAK MENGIKUTI</b> perbaikan.</p>`;
+      }
+    } catch (err) {
+      result.classList.add("show", "error");
+      result.innerHTML = `
+        <div class="icon">⚠️</div>
+        <h2>Gagal Koneksi</h2>
+        <p>Pastikan internet aktif dan coba lagi.</p>`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Cek Status";
+    }
+  }
+
+  document.getElementById("q").addEventListener("keypress", e => {
+    if (e.key === "Enter") cek();
+  });
+</script>
+</body>
+</html>
